@@ -1,0 +1,263 @@
+{% extends "events/base.html" %}
+
+{% block title %}Organizer Portal | UniLink Network{% endblock %}
+{% block workspace_heading %}Organizer Portal{% endblock %}
+{% block workspace_subtitle %}Create and manage event operations.{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Organizer Workspace</h1>
+    <div class="admin-edit-controls">
+        <a class="button" href="{% url 'event_create' %}">Create Event</a>
+        {% if has_manageable_events %}
+            <label class="switch-wrap" for="organizer-event-edit-toggle">
+                <span>Edit Mode</span>
+                <input id="organizer-event-edit-toggle" type="checkbox">
+                <span class="switch-slider"></span>
+            </label>
+            <div class="organizer-inline-save-wrap is-hidden" id="organizer-event-save-wrap">
+                <button type="submit" class="button" form="organizer-events-form">Save</button>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<form method="post" id="organizer-events-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="update_events">
+    <section class="table-shell">
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Venue</th>
+                    <th>Category</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th>Published</th>
+                    <th>Capacity</th>
+                    <th>Engagement Credits</th>
+                    <th>Registered</th>
+                    <th>Checked In</th>
+                    <th>Delete</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in event_rows %}
+                    <tr>
+                        {% if row.can_manage %}
+                            <td>
+                                <input
+                                    type="text"
+                                    name="event_{{ row.event.id }}_title"
+                                    value="{{ row.event.title }}"
+                                    class="organizer-event-edit-input"
+                                    disabled
+                                    required
+                                >
+                            </td>
+                            <td>
+                                <input
+                                    type="text"
+                                    name="event_{{ row.event.id }}_venue"
+                                    value="{{ row.event.venue }}"
+                                    class="organizer-event-edit-input"
+                                    disabled
+                                    required
+                                >
+                            </td>
+                            <td>
+                                <select name="event_{{ row.event.id }}_category" class="organizer-event-edit-input" disabled>
+                                    {% for value, label in event_category_options %}
+                                        <option value="{{ value }}" {% if row.event.category == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td>
+                                <input
+                                    type="datetime-local"
+                                    name="event_{{ row.event.id }}_start_at"
+                                    value="{{ row.event.start_at|date:'Y-m-d\\TH:i' }}"
+                                    class="organizer-event-edit-input"
+                                    disabled
+                                    required
+                                >
+                            </td>
+                            <td>
+                                <input
+                                    type="datetime-local"
+                                    name="event_{{ row.event.id }}_end_at"
+                                    value="{{ row.event.end_at|date:'Y-m-d\\TH:i' }}"
+                                    class="organizer-event-edit-input"
+                                    disabled
+                                    required
+                                >
+                            </td>
+                            <td>
+                                <input
+                                    type="checkbox"
+                                    name="event_{{ row.event.id }}_is_published"
+                                    class="organizer-event-edit-input-checkbox"
+                                    {% if row.event.is_published %}checked{% endif %}
+                                    disabled
+                                >
+                            </td>
+                            <td>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    name="event_{{ row.event.id }}_capacity"
+                                    value="{{ row.event.capacity }}"
+                                    class="organizer-event-edit-input"
+                                    disabled
+                                    required
+                                >
+                            </td>
+                            <td>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    name="event_{{ row.event.id }}_engagement_credits"
+                                    value="{{ row.event.engagement_credits }}"
+                                    class="organizer-event-edit-input"
+                                    disabled
+                                    required
+                                >
+                            </td>
+                            <td>{{ row.event.registered_count|default:0 }}</td>
+                            <td>{{ row.event.checked_in_count|default:0 }}</td>
+                            <td>
+                                <input
+                                    type="checkbox"
+                                    name="event_{{ row.event.id }}_delete"
+                                    class="organizer-event-edit-input-checkbox organizer-delete-checkbox"
+                                    disabled
+                                >
+                            </td>
+                            <td><a href="{% url 'event_detail' row.event.slug %}">View</a></td>
+                        {% else %}
+                            <td>{{ row.event.title }}</td>
+                            <td>{{ row.event.venue }}</td>
+                            <td>{{ row.event.get_category_display }}</td>
+                            <td>{{ row.event.start_at|date:"M d, Y h:i A" }}</td>
+                            <td>{{ row.event.end_at|date:"M d, Y h:i A" }}</td>
+                            <td>{% if row.event.is_published %}Yes{% else %}No{% endif %}</td>
+                            <td>{{ row.event.capacity }}</td>
+                            <td>{{ row.event.engagement_credits }}</td>
+                            <td>{{ row.event.registered_count|default:0 }}</td>
+                            <td>{{ row.event.checked_in_count|default:0 }}</td>
+                            <td>-</td>
+                            <td><a href="{% url 'event_detail' row.event.slug %}">View</a></td>
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="12">No events available for this organizer.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</form>
+
+<script>
+    (function () {
+        const toggle = document.getElementById("organizer-event-edit-toggle");
+        const form = document.getElementById("organizer-events-form");
+        const saveWrap = document.getElementById("organizer-event-save-wrap");
+        const saveButton = saveWrap ? saveWrap.querySelector("button[type='submit']") : null;
+        const inputs = Array.from(document.querySelectorAll(".organizer-event-edit-input"));
+        const checkboxes = Array.from(document.querySelectorAll(".organizer-event-edit-input-checkbox"));
+        if (!form || !saveWrap || !toggle || (!inputs.length && !checkboxes.length)) return;
+
+        let baseline = "";
+
+        const snapshot = () => {
+            const inputState = inputs.map((input) => `${input.name}:${input.value}`).join("|");
+            const checkboxState = checkboxes.map((checkbox) => `${checkbox.name}:${checkbox.checked}`).join("|");
+            return `${inputState}::${checkboxState}`;
+        };
+
+        const setDirty = (dirty) => {
+            saveWrap.classList.toggle("is-hidden", !dirty || !toggle.checked);
+        };
+
+        const setEnabled = (enabled) => {
+            inputs.forEach((input) => {
+                input.disabled = !enabled;
+            });
+            checkboxes.forEach((checkbox) => {
+                checkbox.disabled = !enabled;
+            });
+        };
+
+        const resetUnsaved = () => {
+            form.reset();
+            setDirty(false);
+        };
+
+        const discardPendingChanges = () => {
+            if (!toggle.checked) {
+                return;
+            }
+            setEnabled(false);
+            resetUnsaved();
+            toggle.checked = false;
+            baseline = snapshot();
+        };
+
+        const refreshDirtyState = () => {
+            if (!toggle.checked) {
+                setDirty(false);
+                return;
+            }
+            setDirty(snapshot() !== baseline);
+        };
+
+        toggle.addEventListener("change", () => {
+            if (toggle.checked) {
+                setEnabled(true);
+                baseline = snapshot();
+                setDirty(false);
+                return;
+            }
+            setEnabled(false);
+            resetUnsaved();
+        });
+
+        inputs.forEach((input) => {
+            input.addEventListener("input", refreshDirtyState);
+            input.addEventListener("change", refreshDirtyState);
+        });
+        checkboxes.forEach((checkbox) => {
+            checkbox.addEventListener("change", refreshDirtyState);
+        });
+
+        form.addEventListener("submit", (event) => {
+            const submitter = event.submitter;
+            const isSaveAction = Boolean(saveButton && submitter === saveButton);
+            if (!isSaveAction) {
+                event.preventDefault();
+                return;
+            }
+            if (!toggle.checked || snapshot() === baseline) {
+                event.preventDefault();
+            }
+        });
+
+        window.addEventListener("pagehide", discardPendingChanges);
+        window.addEventListener("beforeunload", discardPendingChanges);
+        window.addEventListener("pageshow", (event) => {
+            if (!event.persisted) {
+                return;
+            }
+            discardPendingChanges();
+        });
+
+        setEnabled(false);
+        toggle.checked = false;
+        setDirty(false);
+    })();
+</script>
+{% endblock %}

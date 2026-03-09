@@ -1,0 +1,318 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}UniLink Network{% endblock %}</title>
+    <script>
+        (function () {
+            function readThemeCookie() {
+                var cookie = document.cookie
+                    .split(";")
+                    .map(function (entry) { return entry.trim(); })
+                    .find(function (entry) { return entry.indexOf("theme=") === 0; });
+                if (!cookie) return null;
+                var value = decodeURIComponent(cookie.split("=")[1] || "");
+                return value === "light" || value === "dark" ? value : null;
+            }
+            try {
+                var saved = localStorage.getItem("theme") || readThemeCookie();
+                if (saved === "light" || saved === "dark") {
+                    document.documentElement.setAttribute("data-theme", saved);
+                    return;
+                }
+                if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                }
+            } catch (error) {
+                // Ignore storage/theme errors and continue with default theme.
+            }
+        })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="{% static 'events/unilink_network_icon.svg' %}?v=1">
+    <link rel="stylesheet" href="{% static 'events/styles.css' %}?v=20260309b">
+</head>
+<body{% if user.is_authenticated %} class="has-right-rail"{% endif %} data-ai-user-key="{% if user.is_authenticated %}user-{{ user.id }}{% else %}guest{% endif %}">
+    <div class="app-shell{% if user.is_authenticated %} with-right-rail{% endif %}">
+        <aside class="sidebar" id="app-sidebar" data-drawer="sidebar">
+            <button
+                type="button"
+                class="drawer-close"
+                data-close-drawer
+                data-target-drawer="sidebar"
+                aria-label="Close navigation"
+            >x</button>
+            <a class="brand" href="{% url 'home' %}">
+                <img src="{% static 'events/unilink_network_icon.svg' %}" alt="" class="brand-mark">
+                <span>UniLink Network</span>
+            </a>
+            <p class="sidebar-subtitle">Sidebar Items</p>
+
+            <nav class="sidebar-nav">
+                {% for item in sidebar_items %}
+                    <a href="{{ item.url }}" class="{% if item.is_active %}is-active{% endif %}">{{ item.label }}</a>
+                {% endfor %}
+            </nav>
+
+            {% if user.is_authenticated %}
+                <a class="sidebar-edit-link" href="{% url 'sidebar_preferences' %}">Edit Sidebar</a>
+            {% endif %}
+
+        </aside>
+
+        <section class="workspace">
+            <header class="topbar">
+                <div class="workspace-title">
+                    <h2>{% block workspace_heading %}Home Feed{% endblock %}</h2>
+                    <p>{% block workspace_subtitle %}Manage campus events from one workspace.{% endblock %}</p>
+                </div>
+                <div class="menu">
+                    <div class="mobile-nav-controls">
+                        <button
+                            type="button"
+                            class="mobile-nav-btn"
+                            data-open-drawer="sidebar"
+                            aria-label="Open menu"
+                        >
+                            <span class="mobile-nav-icon" aria-hidden="true"></span>
+                            Menu
+                        </button>
+                        {% if user.is_authenticated %}
+                            <button
+                                type="button"
+                                class="mobile-nav-btn"
+                                data-open-drawer="right-rail"
+                                aria-label="Open tools"
+                            >Tools</button>
+                        {% endif %}
+                    </div>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'profile' %}" class="user-chip">@{{ user.username }}</a>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="link-button">Logout</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </header>
+
+            <main class="layout">
+                {% if messages %}
+                    <section class="flash-stack">
+                        {% for message in messages %}
+                            <article class="flash {{ message.tags }}">{{ message }}</article>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </main>
+        </section>
+
+        {% if user.is_authenticated %}
+            <aside class="right-rail" id="app-right-rail" data-drawer="right-rail">
+                <button
+                    type="button"
+                    class="drawer-close"
+                    data-close-drawer
+                    data-target-drawer="right-rail"
+                    aria-label="Close panels"
+                >x</button>
+                <article class="friends-card right-rail-card">
+                    <h2>Friends</h2>
+                    <p class="helper">Add new friends from the Friends page.</p>
+
+                    <div class="friends-list">
+                        <article class="friend-item friend-item-bot">
+                            <div class="friend-left">
+                                <span class="status-dot online"></span>
+                                <strong>AI Helper</strong>
+                            </div>
+                            <div class="friend-right">
+                                <span class="status-text online">ONLINE</span>
+                                <button
+                                    type="button"
+                                    class="button alt chat-pill"
+                                    data-ai-open-floating
+                                    data-ai-scenario-launch="chat_social"
+                                >Chat</button>
+                            </div>
+                        </article>
+                        {% for row in quick_friends %}
+                            <article class="friend-item">
+                                <div class="friend-left">
+                                    <span class="status-dot {% if row.is_online %}online{% else %}offline{% endif %}"></span>
+                                    <a
+                                        href="{% url 'friend_detail' row.user.username %}"
+                                        class="friend-name"
+                                        title="{{ row.user.username }}"
+                                    >{{ row.user.username }}</a>
+                                </div>
+                                <div class="friend-right">
+                                    <span class="status-text {% if row.is_online %}online{% else %}offline{% endif %}">
+                                        {% if row.is_online %}ONLINE{% else %}OFFLINE{% endif %}
+                                    </span>
+                                    <a
+                                        class="button alt chat-pill"
+                                        href="{% url 'chat_room' row.user.username %}"
+                                        data-chat-open="{{ row.user.username }}"
+                                    >Chat</a>
+                                </div>
+                            </article>
+                        {% empty %}
+                            <p class="helper">No friends yet. Add a user by username.</p>
+                        {% endfor %}
+                    </div>
+                </article>
+
+                <button
+                    type="button"
+                    class="theme-toggle-button right-rail-theme-toggle"
+                    data-theme-toggle
+                    data-label-dark="Dark Mode: On"
+                    data-label-light="Dark Mode: Off"
+                >Dark Mode: Off</button>
+
+                <article
+                    class="mini-calendar-card"
+                    data-mini-year="{{ mini_calendar_year }}"
+                    data-mini-month="{{ mini_calendar_month }}"
+                    data-mini-calendar-url="{% url 'calendar' %}"
+                    data-mini-api-url="{% url 'mini_calendar_api' %}"
+                >
+                    <div class="mini-calendar-active-bar">
+                        <p data-mini-day-label>Select a date</p>
+                        <button
+                            type="button"
+                            class="mini-calendar-active-toggle"
+                            data-mini-month-toggle
+                            aria-label="Select month and year"
+                            aria-expanded="false"
+                        >v</button>
+                    </div>
+
+                    <div class="mini-calendar-panel">
+                        <div class="mini-calendar-month-row">
+                            <h3 class="mini-calendar-title" data-mini-month-title>{{ mini_calendar_month_label }}</h3>
+                        </div>
+                        <div class="mini-calendar-month-picker" data-mini-month-picker hidden>
+                            <select class="mini-calendar-month-select" data-mini-month-select aria-label="Choose month">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                            <select class="mini-calendar-year-select" data-mini-year-select aria-label="Choose year"></select>
+                            <button type="button" class="mini-calendar-month-apply" data-mini-month-apply>Go</button>
+                        </div>
+
+                        <div class="mini-calendar-weekdays">
+                            <span>S</span>
+                            <span>M</span>
+                            <span>T</span>
+                            <span>W</span>
+                            <span>T</span>
+                            <span>F</span>
+                            <span>S</span>
+                        </div>
+                        <div class="mini-calendar-grid" data-mini-calendar-grid>
+                            {% for week in mini_calendar_weeks %}
+                                {% for day in week %}
+                                    {% if day == 0 %}
+                                        <span class="mini-calendar-day muted" aria-hidden="true"></span>
+                                    {% else %}
+                                        <button
+                                            type="button"
+                                            class="mini-calendar-day{% if day in mini_calendar_event_days %} has-event{% endif %}{% if day == mini_calendar_today_day %} selected{% endif %}"
+                                            data-mini-day="{{ day }}"
+                                        >{{ day }}</button>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+
+                        <div class="mini-calendar-details">
+                            <div data-mini-day-events></div>
+                        </div>
+                    </div>
+                    {{ mini_calendar_events_by_date|json_script:"mini-calendar-events-data" }}
+                </article>
+            </aside>
+        {% endif %}
+    </div>
+    <button type="button" class="drawer-backdrop" data-drawer-backdrop hidden aria-label="Close panels"></button>
+    {% if user.is_authenticated %}
+        <section
+            class="chat-dock"
+            data-chat-dock
+            data-friends-url="{% url 'chat_friends_api' %}"
+            data-thread-url-template="{% url 'chat_messages_api' '__username__' %}"
+            data-send-url-template="{% url 'chat_send_api' '__username__' %}"
+            data-edit-url-template="{% url 'chat_edit_api' '__username__' 0 %}"
+            data-delete-url-template="{% url 'chat_delete_api' '__username__' 0 %}"
+        >
+            <div class="chat-windows" data-chat-windows></div>
+            <button type="button" class="chat-launcher" data-chat-launcher hidden style="display: none;">
+                Chats
+                <span class="chat-launcher-badge" data-chat-launcher-badge hidden style="display: none;">0</span>
+            </button>
+            <section class="chat-contacts" data-chat-contacts hidden>
+                <header>
+                    <h3>Unread Messages</h3>
+                    <button type="button" class="chat-close-all" data-chat-close-contacts aria-label="Close list">x</button>
+                </header>
+                <div class="chat-contacts-list" data-chat-contacts-list></div>
+            </section>
+        </section>
+    {% endif %}
+    <button type="button" class="ai-fab" data-ai-fab aria-label="Open AI chatbox">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="5" y="7" width="14" height="11" rx="3" stroke="#062f2a" stroke-width="1.7"></rect>
+            <path d="M12 7V4" stroke="#062f2a" stroke-width="1.7" stroke-linecap="round"></path>
+            <circle cx="9.5" cy="12.5" r="1.1" fill="#062f2a"></circle>
+            <circle cx="14.5" cy="12.5" r="1.1" fill="#062f2a"></circle>
+            <path d="M9 15.5H15" stroke="#062f2a" stroke-width="1.5" stroke-linecap="round"></path>
+        </svg>
+    </button>
+    <section
+        class="ai-fab-panel ai-widget ai-widget-floating"
+        data-ai-fab-panel
+        data-ai-widget
+        data-ai-mode="floating"
+        data-ai-api-url="{% url 'ai_helper_respond_api' %}"
+        hidden
+    >
+        <header class="ai-widget-head">
+            <div>
+                <h3>AI Helper (ONLINE)</h3>
+                <p class="helper">Tap options to continue.</p>
+            </div>
+            <div class="ai-widget-head-actions">
+                <button type="button" class="ai-widget-close" data-ai-minimize aria-label="Minimize AI helper">_</button>
+                <button type="button" class="ai-widget-close" data-ai-close aria-label="Close AI helper">x</button>
+            </div>
+        </header>
+        <div class="ai-widget-history" data-ai-history></div>
+        <div class="ai-widget-options" data-ai-options></div>
+    </section>
+    <form hidden aria-hidden="true">
+        {% csrf_token %}
+    </form>
+    <script src="{% static 'events/theme.js' %}"></script>
+    <script src="{% static 'events/mobile_drawers.js' %}"></script>
+    <script src="{% static 'events/ai_fab.js' %}?v=20260306m"></script>
+    {% if user.is_authenticated %}
+        <script src="{% static 'events/right_rail_calendar.js' %}?v=20260306b"></script>
+        <script src="{% static 'events/chat_dock.js' %}?v=20260309b"></script>
+    {% endif %}
+</body>
+</html>
+

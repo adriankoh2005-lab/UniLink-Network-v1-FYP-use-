@@ -1,0 +1,110 @@
+{% extends "events/base.html" %}
+
+{% block title %}
+    {% if mode == "create" %}Create Event{% else %}Edit Event{% endif %} | UniLink Network
+{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <h1>{% if mode == "create" %}Create Event{% else %}Edit Event{% endif %}</h1>
+    <form method="post" class="form-card wide">
+        {% csrf_token %}
+        <section class="event-form-section">
+            <h3>What Event</h3>
+            <div class="event-form-grid">
+                <label class="field event-form-span-2">
+                    <span>{{ form.title.label }}</span>
+                    {{ form.title }}
+                    {% if form.title.help_text %}<small class="helper">{{ form.title.help_text }}</small>{% endif %}
+                    {% if form.title.errors %}<small class="error">{{ form.title.errors|striptags }}</small>{% endif %}
+                </label>
+                <label class="field">
+                    <span>{{ form.category.label }}</span>
+                    {{ form.category }}
+                    {% if form.category.errors %}<small class="error">{{ form.category.errors|striptags }}</small>{% endif %}
+                </label>
+                <label class="field">
+                    <span>{{ form.venue.label }}</span>
+                    {{ form.venue }}
+                    {% if form.venue.errors %}<small class="error">{{ form.venue.errors|striptags }}</small>{% endif %}
+                </label>
+                <label class="field event-form-span-2">
+                    <span>{{ form.summary.label }}</span>
+                    {{ form.summary }}
+                    {% if form.summary.help_text %}<small class="helper">{{ form.summary.help_text }}</small>{% endif %}
+                    {% if form.summary.errors %}<small class="error">{{ form.summary.errors|striptags }}</small>{% endif %}
+                </label>
+            </div>
+        </section>
+
+        <section class="event-form-section">
+            <h3>When</h3>
+            <div class="event-form-grid">
+                <label class="field">
+                    <span>{{ form.start_at.label }}</span>
+                    {{ form.start_at }}
+                    {% if form.start_at.help_text %}<small class="helper">{{ form.start_at.help_text }}</small>{% endif %}
+                    {% if form.start_at.errors %}<small class="error">{{ form.start_at.errors|striptags }}</small>{% endif %}
+                </label>
+                <label class="field">
+                    <span>{{ form.end_at.label }}</span>
+                    {{ form.end_at }}
+                    {% if form.end_at.help_text %}<small class="helper">{{ form.end_at.help_text }}</small>{% endif %}
+                    {% if form.end_at.errors %}<small class="error">{{ form.end_at.errors|striptags }}</small>{% endif %}
+                </label>
+                <label class="field">
+                    <span>{{ form.capacity.label }}</span>
+                    {{ form.capacity }}
+                    {% if form.capacity.help_text %}<small class="helper">{{ form.capacity.help_text }}</small>{% endif %}
+                    {% if form.capacity.errors %}<small class="error">{{ form.capacity.errors|striptags }}</small>{% endif %}
+                </label>
+                <label class="field">
+                    <span>{{ form.engagement_credits.label }}</span>
+                    {{ form.engagement_credits }}
+                    {% if form.engagement_credits.help_text %}<small class="helper">{{ form.engagement_credits.help_text }}</small>{% endif %}
+                    {% if form.engagement_credits.errors %}<small class="error">{{ form.engagement_credits.errors|striptags }}</small>{% endif %}
+                </label>
+            </div>
+        </section>
+
+        <section class="event-form-section">
+            <h3>Details and Poster</h3>
+            <div class="event-form-grid">
+                <label class="field event-form-span-2">
+                    <span>{{ form.description.label }}</span>
+                    {{ form.description }}
+                    {% if form.description.help_text %}<small class="helper">{{ form.description.help_text }}</small>{% endif %}
+                    {% if form.description.errors %}<small class="error">{{ form.description.errors|striptags }}</small>{% endif %}
+                </label>
+                <label class="field event-form-span-2">
+                    <span>{{ form.bring_items.label }}</span>
+                    {{ form.bring_items }}
+                    {% if form.bring_items.help_text %}<small class="helper">{{ form.bring_items.help_text }}</small>{% endif %}
+                    {% if form.bring_items.errors %}<small class="error">{{ form.bring_items.errors|striptags }}</small>{% endif %}
+                </label>
+                <label class="field event-form-span-2">
+                    <span>{{ form.banner_url.label }}</span>
+                    {{ form.banner_url }}
+                    {% if form.banner_url.help_text %}<small class="helper">{{ form.banner_url.help_text }}</small>{% endif %}
+                    {% if form.banner_url.errors %}<small class="error">{{ form.banner_url.errors|striptags }}</small>{% endif %}
+                </label>
+                <div class="field checkbox-group event-form-span-2">
+                    <span>{{ form.tags.label }}</span>
+                    {{ form.tags }}
+                    {% if form.tags.help_text %}<small class="helper">{{ form.tags.help_text }}</small>{% endif %}
+                    {% if form.tags.errors %}<small class="error">{{ form.tags.errors|striptags }}</small>{% endif %}
+                </div>
+                <label class="field event-form-publish-toggle">
+                    <span>{{ form.is_published.label }}</span>
+                    {{ form.is_published }}
+                    {% if form.is_published.errors %}<small class="error">{{ form.is_published.errors|striptags }}</small>{% endif %}
+                </label>
+            </div>
+        </section>
+        <button class="button" type="submit">
+            {% if mode == "create" %}Create{% else %}Save changes{% endif %}
+        </button>
+    </form>
+</section>
+{% endblock %}
+

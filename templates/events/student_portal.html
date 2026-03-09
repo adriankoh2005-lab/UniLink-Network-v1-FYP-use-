@@ -1,0 +1,50 @@
+{% extends "events/base.html" %}
+
+{% block title %}Student Portal | UniLink Network{% endblock %}
+{% block workspace_heading %}Student Portal{% endblock %}
+{% block workspace_subtitle %}Join events and track your participation.{% endblock %}
+
+{% block content %}
+<section class="stat-grid student-stat-grid">
+    <article>
+        <h3>{{ my_active_rsvps }}</h3>
+        <p>My Active RSVPs</p>
+    </article>
+    <article>
+        <h3>{{ credits_summary.earned }} / {{ credits_summary.target }}</h3>
+        <p>{{ credits_summary.year }} Engagement Credits</p>
+    </article>
+    <article>
+        <h3>{{ credits_summary.remaining }}</h3>
+        <p>Credits Left to Target</p>
+    </article>
+</section>
+
+<section class="section-head">
+    <h2>Take Part in Events</h2>
+    <a class="button alt" href="{% url 'event_list' %}">All Events</a>
+</section>
+
+<section class="card-grid">
+    {% for event in upcoming_events %}
+        <article class="event-card">
+            <p class="category">{{ event.get_category_display }}</p>
+            <h3><a href="{% url 'event_detail' event.slug %}">{{ event.title }}</a></h3>
+            <p>{{ event.summary }}</p>
+            {% if event.tags.all %}
+                <p class="tag-row">
+                    {% for tag in event.tags.all %}
+                        <span class="tag-pill">{{ tag.name }}</span>
+                    {% endfor %}
+                </p>
+            {% endif %}
+            <p class="meta">Engagement Credits: {{ event.engagement_credits }}</p>
+            <p class="meta">{{ event.start_at|date:"M d, Y h:i A" }} | {{ event.venue }}</p>
+            <a class="button" href="{% url 'event_detail' event.slug %}">Take Part</a>
+        </article>
+    {% empty %}
+        <article class="blank-card">No upcoming events available.</article>
+    {% endfor %}
+</section>
+{% endblock %}
+

@@ -1,0 +1,116 @@
+{% extends "events/base.html" %}
+
+{% block title %}Friends | UniLink Network{% endblock %}
+{% block workspace_heading %}Friends{% endblock %}
+{% block workspace_subtitle %}Add friends and start direct chats.{% endblock %}
+
+{% block content %}
+<section class="friends-shell">
+    <article class="friends-card">
+        <h2>Friends</h2>
+        <form method="post" class="friends-add-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="send_request">
+            {{ form.username }}
+            {{ form.request_message }}
+            <button class="button" type="submit">Add</button>
+        </form>
+
+        {% if incoming_requests %}
+            <section class="form-card wide">
+                <h3>Incoming Requests</h3>
+                <div class="friends-list">
+                    {% for req in incoming_requests %}
+                        <article class="friend-item">
+                            <div class="friend-left">
+                                <span class="status-dot online"></span>
+                                <div>
+                                    <strong>{{ req.sender.username }}</strong>
+                                    <p class="helper">{{ req.message }}</p>
+                                </div>
+                            </div>
+                            <div class="friend-right">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="respond_request">
+                                    <input type="hidden" name="friend_request_id" value="{{ req.id }}">
+                                    <button class="button" type="submit" name="decision" value="accept">Accept</button>
+                                    <button class="button alt" type="submit" name="decision" value="decline">Decline</button>
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+
+        {% if outgoing_requests %}
+            <section class="form-card wide">
+                <h3>Sent Requests</h3>
+                <div class="friends-list">
+                    {% for req in outgoing_requests %}
+                        <article class="friend-item">
+                            <div class="friend-left">
+                                <span class="status-dot offline"></span>
+                                <div>
+                                    <strong>{{ req.recipient.username }}</strong>
+                                    <p class="helper">{{ req.message }}</p>
+                                </div>
+                            </div>
+                            <div class="friend-right">
+                                <span class="status-text">PENDING</span>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+
+        <div class="friends-list">
+            <article class="friend-item friend-item-bot">
+                <div class="friend-left">
+                    <span class="status-dot online"></span>
+                    <strong>AI Helper</strong>
+                </div>
+                <div class="friend-right">
+                    <span class="status-text online">ONLINE</span>
+                    <button type="button" class="button alt chat-pill" data-ai-open-floating data-ai-scenario-launch="chat_social">Chat</button>
+                </div>
+            </article>
+            {% for row in friends %}
+                <article class="friend-item">
+                    <div class="friend-left">
+                        <span class="status-dot {% if row.is_online %}online{% else %}offline{% endif %}"></span>
+                        <a
+                            href="{% url 'friend_detail' row.user.username %}"
+                            class="friend-name"
+                            title="{{ row.user.username }}"
+                        >{{ row.user.username }}</a>
+                    </div>
+                    <div class="friend-right">
+                        <span class="status-text {% if row.is_online %}online{% else %}offline{% endif %}">
+                            {% if row.is_online %}ONLINE{% else %}OFFLINE{% endif %}
+                        </span>
+                        <a
+                            class="button alt chat-pill"
+                            href="{% url 'chat_room' row.user.username %}"
+                            data-chat-open="{{ row.user.username }}"
+                        >Chat</a>
+                    </div>
+                </article>
+            {% empty %}
+                <p class="helper">No friends yet. Add a user by username.</p>
+            {% endfor %}
+        </div>
+
+        <button
+            type="button"
+            class="theme-toggle-button friends-theme-toggle"
+            data-theme-toggle
+            data-label-dark="Dark Mode: On"
+            data-label-light="Dark Mode: Off"
+        >Dark Mode: Off</button>
+    </article>
+</section>
+{% endblock %}
+

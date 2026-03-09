@@ -1,0 +1,46 @@
+{% extends "events/base.html" %}
+
+{% block title %}Help | UniLink Network{% endblock %}
+{% block workspace_heading %}Help Center{% endblock %}
+{% block workspace_subtitle %}Guides for pages, features and role-based tools.{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Help Center</h1>
+</section>
+
+<section class="form-card help-intro-card">
+    <p class="helper"><strong>Current role:</strong> {{ role_label }}</p>
+    <p>Use this guide to understand what each page does, who can access it and how save/edit behavior works.</p>
+    <a class="button help-cta-button" href="mailto:support@unilink-network.local?subject=UniLink%20Network%20Help">
+        Need more help? Click here
+    </a>
+</section>
+
+<section class="section-head">
+    <h2>Page Guides</h2>
+</section>
+<section class="card-grid help-guide-grid">
+    {% for guide in page_guides %}
+        <article class="tool-card help-guide-card">
+            <h3>{{ guide.title }}</h3>
+            <p class="helper"><strong>Access:</strong> {{ guide.access }}</p>
+            <p>{{ guide.intro }}</p>
+            <a class="button alt" href="{{ guide.url }}">Open {{ guide.title }}</a>
+        </article>
+    {% endfor %}
+</section>
+
+<section class="section-head">
+    <h2>Function Guides</h2>
+</section>
+<section class="card-grid help-guide-grid">
+    {% for function_guide in function_guides %}
+        <article class="tool-card help-guide-card">
+            <h3>{{ function_guide.title }}</h3>
+            <p>{{ function_guide.intro }}</p>
+        </article>
+    {% endfor %}
+</section>
+{% endblock %}
+

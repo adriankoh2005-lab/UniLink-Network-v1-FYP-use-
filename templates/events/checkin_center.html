@@ -1,0 +1,72 @@
+{% extends "events/base.html" %}
+
+{% block title %}Check-In Center | UniLink Network{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Check-In Center</h1>
+    <div class="admin-edit-controls">
+        <a class="button alt" href="{% url 'organizer_participants' %}">Open Participants</a>
+        <a class="button alt" href="{% url 'organizer_event_checklist' %}">Open Event Check List</a>
+    </div>
+</section>
+
+<section class="split-grid">
+    <article class="form-card">
+        <h3>Process attendee code</h3>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <label class="field">
+                    <span>{{ field.label }}</span>
+                    {{ field }}
+                    {% if field.errors %}
+                        <small class="error">{{ field.errors|striptags }}</small>
+                    {% endif %}
+                </label>
+            {% endfor %}
+            <button class="button" type="submit">Check In</button>
+        </form>
+    </article>
+
+    <article class="table-shell">
+        <h3>
+            Recent check-ins
+            {% if selected_event %}
+                for {{ selected_event.title }}
+            {% endif %}
+        </h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Attendee</th>
+                    <th>Event</th>
+                    <th>Checked In By</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in recent_checkins %}
+                    <tr>
+                        <td>{{ item.rsvp.user.get_full_name|default:item.rsvp.user.username }}</td>
+                        <td>{{ item.rsvp.event.title }}</td>
+                        <td>
+                            {% if item.checked_in_by %}
+                                {{ item.checked_in_by.get_full_name|default:item.checked_in_by.username }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>{{ item.checked_in_at|date:"M d, h:i A" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4">No check-ins yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+</section>
+{% endblock %}
+

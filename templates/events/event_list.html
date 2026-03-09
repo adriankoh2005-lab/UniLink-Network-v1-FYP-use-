@@ -1,0 +1,91 @@
+{% extends "events/base.html" %}
+
+{% block title %}Events | UniLink Network{% endblock %}
+{% block workspace_heading %}Events{% endblock %}
+{% block workspace_subtitle %}Search events and filter by tags, dates, organizer and sort order.{% endblock %}
+
+{% block content %}
+<form method="get" id="event-search-form">
+    <section class="section-head">
+        <h1>Featured Events</h1>
+    </section>
+
+    <section class="toolbar-shell">
+        <div class="toolbar-grid">
+            <div class="search-input-wrap" id="tag-picker-wrap">
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Search..."
+                    id="event-search-input"
+                    autocomplete="off"
+                >
+                <section class="tag-picker-dropdown" id="tag-picker-dropdown">
+                    <p class="helper">Filter by Tags (multi-select)</p>
+                    <div class="tag-filter-grid horizontal-tag-grid">
+                        {% for tag in tag_choices %}
+                            <label class="tag-filter-item">
+                                <input type="checkbox" name="tag" value="{{ tag.slug }}" {% if tag.slug in selected_tags %}checked{% endif %}>
+                                <span>{{ tag.name }}</span>
+                            </label>
+                        {% empty %}
+                            <p class="helper">No tags available.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
+
+            <select name="sort">
+                <option value="newest" {% if selected_sort == "newest" %}selected{% endif %}>Newest</option>
+                <option value="oldest" {% if selected_sort == "oldest" %}selected{% endif %}>Oldest</option>
+            </select>
+
+            <input type="date" name="start_date" value="{{ selected_start_date }}" aria-label="Start date">
+            <input type="date" name="end_date" value="{{ selected_end_date }}" aria-label="End date">
+            <input type="text" name="organizer" value="{{ selected_organizer }}" placeholder="Organizer">
+
+            <button class="button" type="submit">Search</button>
+        </div>
+
+        {% if has_active_filters %}
+            <div class="toolbar-clear-row">
+                <a class="button alt" href="{% url 'event_list' %}">Clear Filters</a>
+            </div>
+        {% endif %}
+    </section>
+</form>
+
+<section class="event-feed">
+    {% for event in events %}
+        {% include "events/_event_feed_card.html" with event=event %}
+    {% empty %}
+        <article class="blank-card">No events match your filters.</article>
+    {% endfor %}
+</section>
+
+<script>
+    (function () {
+        const wrap = document.getElementById("tag-picker-wrap");
+        const input = document.getElementById("event-search-input");
+        const dropdown = document.getElementById("tag-picker-dropdown");
+        if (!wrap || !input || !dropdown) return;
+
+        const openDropdown = () => wrap.classList.add("is-open");
+        const closeDropdown = () => wrap.classList.remove("is-open");
+
+        input.addEventListener("focus", openDropdown);
+        input.addEventListener("click", openDropdown);
+        document.addEventListener("click", (event) => {
+            if (!wrap.contains(event.target)) {
+                closeDropdown();
+            }
+        });
+
+        if ("{{ selected_tags|length }}" !== "0") {
+            openDropdown();
+        }
+    })();
+</script>
+{% endblock %}
+

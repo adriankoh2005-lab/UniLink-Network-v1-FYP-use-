@@ -1,0 +1,29 @@
+{% extends "events/base.html" %}
+
+{% block title %}Sidebar Preferences | UniLink Network{% endblock %}
+{% block workspace_heading %}Sidebar Preferences{% endblock %}
+{% block workspace_subtitle %}Choose which sidebar buttons to show. Order stays fixed.{% endblock %}
+
+{% block content %}
+<section class="settings-grid">
+    <article class="form-card">
+        <h3>Visible Sidebar Buttons</h3>
+        <p class="helper">Home stays first and always visible. Other buttons can be shown/hidden below.</p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="sidebar-pref-grid">
+                {% for field in form %}
+                    <label class="sidebar-pref-item">
+                        {{ field }}
+                        <span>{{ field.label }}</span>
+                    </label>
+                {% empty %}
+                    <p class="helper">No configurable sidebar buttons for this account.</p>
+                {% endfor %}
+            </div>
+            <button class="button" type="submit">Save Sidebar</button>
+        </form>
+    </article>
+</section>
+{% endblock %}
+

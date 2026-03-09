@@ -1,0 +1,54 @@
+{% extends "events/base.html" %}
+
+{% block title %}My RSVPs | UniLink Network{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>My RSVPs</h1>
+</section>
+
+<section class="stat-grid">
+    <article>
+        <h3>{{ credits_summary.earned }} / {{ credits_summary.target }}</h3>
+        <p>{{ credits_summary.year }} Engagement Credits</p>
+    </article>
+    <article>
+        <h3>{{ credits_summary.remaining }}</h3>
+        <p>Credits Left to Target</p>
+    </article>
+    <article>
+        <h3>{{ credits_summary.progress_pct }}%</h3>
+        <p>Target Progress</p>
+    </article>
+</section>
+
+<section class="table-shell">
+    <table>
+        <thead>
+            <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Engagement Credits</th>
+                <th>Check-In Code</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rsvp in rsvps %}
+                <tr>
+                    <td><a href="{% url 'event_detail' rsvp.event.slug %}">{{ rsvp.event.title }}</a></td>
+                    <td>{{ rsvp.event.start_at|date:"M d, Y h:i A" }}</td>
+                    <td>{{ rsvp.get_status_display }}</td>
+                    <td>{{ rsvp.event.engagement_credits }}</td>
+                    <td>{{ rsvp.checkin_code }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5">You have no RSVPs yet.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
+

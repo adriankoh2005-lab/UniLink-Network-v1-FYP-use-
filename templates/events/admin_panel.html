@@ -1,0 +1,461 @@
+{% extends "events/base.html" %}
+
+{% block title %}Admin Panel | UniLink Network{% endblock %}
+{% block workspace_heading %}Admin Panel{% endblock %}
+{% block workspace_subtitle %}System-wide overview of users and events.{% endblock %}
+
+{% block content %}
+<section class="stat-grid">
+    <article>
+        <h3>{{ total_users }}</h3>
+        <p>Total Users</p>
+    </article>
+    <article>
+        <h3>{{ total_events }}</h3>
+        <p>Total Events</p>
+    </article>
+</section>
+
+<section class="section-head">
+    <h2>Add User</h2>
+</section>
+<form method="post" id="admin-create-user-form" class="form-card wide">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create_user">
+    <div class="filters-grid">
+        <label class="field">
+            <span>Username</span>
+            <input type="text" name="new_username" maxlength="150" required>
+        </label>
+        <label class="field">
+            <span>Email</span>
+            <input type="email" name="new_email" required>
+        </label>
+        <label class="field">
+            <span>Password</span>
+            <input type="text" name="new_password" minlength="4" required>
+        </label>
+        <label class="field">
+            <span>Role</span>
+            <select name="new_role" required>
+                {% for value, label in role_options %}
+                    <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="field">
+            <span>First Name (Optional)</span>
+            <input type="text" name="new_first_name" maxlength="150">
+        </label>
+        <label class="field">
+            <span>Last Name (Optional)</span>
+            <input type="text" name="new_last_name" maxlength="150">
+        </label>
+        <label class="field">
+            <span>Department (Optional)</span>
+            <input type="text" name="new_department" maxlength="120">
+        </label>
+        <label class="field">
+            <span>Your Admin Password</span>
+            <input type="password" name="admin_password" required>
+        </label>
+    </div>
+    <div class="admin-save-wrap">
+        <button type="submit" class="button">Add User</button>
+    </div>
+</form>
+
+<section class="section-head">
+    <h2>Users</h2>
+    <div class="admin-edit-controls">
+        <label class="switch-wrap" for="admin-edit-toggle">
+            <span>Edit Mode</span>
+            <input id="admin-edit-toggle" type="checkbox">
+            <span class="switch-slider"></span>
+        </label>
+        <div class="admin-save-wrap is-hidden" id="admin-save-wrap">
+            <button type="submit" class="button" form="admin-users-form">Save</button>
+        </div>
+    </div>
+</section>
+<form method="post" id="admin-users-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="update_users">
+    <section class="table-shell">
+        <table>
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email (Editable)</th>
+                    <th>Role (Editable)</th>
+                    <th>Department</th>
+                    <th>RSVPs</th>
+                    <th>Organized</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user_obj in users %}
+                    <tr>
+                        <td>{{ user_obj.username }}</td>
+                        <td>{{ user_obj.get_full_name|default:"-" }}</td>
+                        <td>
+                            <input
+                                type="email"
+                                name="user_{{ user_obj.id }}_email"
+                                value="{{ user_obj.email }}"
+                                class="admin-edit-input"
+                                disabled
+                                required
+                            >
+                        </td>
+                        <td>
+                            <select name="user_{{ user_obj.id }}_role" class="admin-edit-input" disabled>
+                                {% for value, label in role_options %}
+                                    <option value="{{ value }}" {% if user_obj.profile.role == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td>{{ user_obj.profile.department|default:"-" }}</td>
+                        <td>{{ user_obj.rsvp_total }}</td>
+                        <td>{{ user_obj.organized_total }}</td>
+                        <td>
+                            {% if user_obj.id == user.id %}
+                                <span class="helper">Current User</span>
+                            {% else %}
+                                <button
+                                    type="submit"
+                                    name="user_{{ user_obj.id }}_delete"
+                                    value="1"
+                                    class="button danger admin-user-delete is-hidden"
+                                    data-admin-delete-btn
+                                    disabled
+                                >Delete</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8">No users found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</form>
+
+<section class="section-head">
+    <h2>Events</h2>
+    <div class="admin-edit-controls">
+        <label class="switch-wrap" for="admin-event-edit-toggle">
+            <span>Edit Mode</span>
+            <input id="admin-event-edit-toggle" type="checkbox">
+            <span class="switch-slider"></span>
+        </label>
+    </div>
+</section>
+<form method="post" id="admin-events-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="update_events">
+    <section class="table-shell">
+        <table>
+            <thead>
+                <tr>
+                    <th>Title (Editable)</th>
+                    <th>Category (Editable)</th>
+                    <th>Organizer</th>
+                    <th>Start (Editable)</th>
+                    <th>End (Editable)</th>
+                    <th>Published (Editable)</th>
+                    <th>Capacity (Editable)</th>
+                    <th>Engagement Credits (Editable)</th>
+                    <th>Registered</th>
+                    <th>Checked In</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in events %}
+                    <tr>
+                        <td>
+                            <input
+                                type="text"
+                                name="event_{{ event.id }}_title"
+                                value="{{ event.title }}"
+                                class="admin-event-edit-input"
+                                disabled
+                                required
+                            >
+                        </td>
+                        <td>
+                            <select name="event_{{ event.id }}_category" class="admin-event-edit-input" disabled>
+                                {% for value, label in event_category_options %}
+                                    <option value="{{ value }}" {% if event.category == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td>{{ event.organizer.username }}</td>
+                        <td>
+                            <input
+                                type="datetime-local"
+                                name="event_{{ event.id }}_start_at"
+                                value="{{ event.start_at|date:'Y-m-d\\TH:i' }}"
+                                class="admin-event-edit-input"
+                                disabled
+                                required
+                            >
+                        </td>
+                        <td>
+                            <input
+                                type="datetime-local"
+                                name="event_{{ event.id }}_end_at"
+                                value="{{ event.end_at|date:'Y-m-d\\TH:i' }}"
+                                class="admin-event-edit-input"
+                                disabled
+                                required
+                            >
+                        </td>
+                        <td>
+                            <input
+                                type="checkbox"
+                                name="event_{{ event.id }}_is_published"
+                                class="admin-event-edit-input-checkbox"
+                                {% if event.is_published %}checked{% endif %}
+                                disabled
+                            >
+                        </td>
+                        <td>
+                            <input
+                                type="number"
+                                min="1"
+                                name="event_{{ event.id }}_capacity"
+                                value="{{ event.capacity }}"
+                                class="admin-event-edit-input"
+                                disabled
+                                required
+                            >
+                        </td>
+                        <td>
+                            <input
+                                type="number"
+                                min="1"
+                                name="event_{{ event.id }}_engagement_credits"
+                                value="{{ event.engagement_credits }}"
+                                class="admin-event-edit-input"
+                                disabled
+                                required
+                            >
+                        </td>
+                        <td>{{ event.registered_count }}</td>
+                        <td>{{ event.checked_in_count }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="10">No events found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    <div class="admin-save-wrap is-hidden" id="admin-event-save-wrap">
+        <button type="submit" class="button">Save</button>
+    </div>
+</form>
+
+<dialog id="admin-create-confirm-dialog" class="confirm-dialog">
+    <form method="dialog" class="confirm-dialog-body">
+        <h3>Confirm Add User</h3>
+        <p class="helper">Are you sure you want to create this account?</p>
+        <label class="switch-wrap confirm-skip-wrap" for="admin-create-confirm-skip">
+            <span>Don't ask again</span>
+            <input id="admin-create-confirm-skip" type="checkbox">
+            <span class="switch-slider"></span>
+        </label>
+        <div class="confirm-dialog-actions">
+            <button type="button" class="button alt" id="admin-create-confirm-cancel">Cancel</button>
+            <button type="button" class="button" id="admin-create-confirm-ok">Yes, Create</button>
+        </div>
+    </form>
+</dialog>
+<script>
+    (function () {
+        const wireEditToggle = (
+            toggleId,
+            formId,
+            inputsSelector,
+            saveWrapId,
+            checkboxSelector,
+            deleteButtonsSelector
+        ) => {
+            const toggle = document.getElementById(toggleId);
+            const form = document.getElementById(formId);
+            const saveWrap = document.getElementById(saveWrapId);
+            if (!toggle || !form || !saveWrap) return;
+            const saveButton = saveWrap.querySelector("button[type='submit']");
+
+            const inputs = Array.from(form.querySelectorAll(inputsSelector));
+            const checkboxes = checkboxSelector ? Array.from(form.querySelectorAll(checkboxSelector)) : [];
+            const deleteButtons = deleteButtonsSelector ? Array.from(form.querySelectorAll(deleteButtonsSelector)) : [];
+            if (!inputs.length && !checkboxes.length && !deleteButtons.length) return;
+
+            let baseline = "";
+
+            const snapshot = () => {
+                const inputState = inputs.map((input) => `${input.name}:${input.value}`).join("|");
+                const checkboxState = checkboxes.map((checkbox) => `${checkbox.name}:${checkbox.checked}`).join("|");
+                return `${inputState}::${checkboxState}`;
+            };
+
+            const setDirty = (dirty) => {
+                saveWrap.classList.toggle("is-hidden", !dirty || !toggle.checked);
+            };
+
+            const setMode = (enabled) => {
+                inputs.forEach((input) => {
+                    input.disabled = !enabled;
+                });
+                checkboxes.forEach((checkbox) => {
+                    checkbox.disabled = !enabled;
+                });
+                deleteButtons.forEach((button) => {
+                    button.disabled = !enabled;
+                    button.classList.toggle("is-hidden", !enabled);
+                });
+            };
+
+            const resetUnsaved = () => {
+                form.reset();
+                setDirty(false);
+            };
+
+            const discardPendingChanges = () => {
+                if (!toggle.checked) {
+                    return;
+                }
+                setMode(false);
+                resetUnsaved();
+                toggle.checked = false;
+                baseline = snapshot();
+            };
+
+            const refreshDirtyState = () => {
+                if (!toggle.checked) {
+                    setDirty(false);
+                    return;
+                }
+                setDirty(snapshot() !== baseline);
+            };
+
+            toggle.addEventListener("change", () => {
+                if (toggle.checked) {
+                    setMode(true);
+                    baseline = snapshot();
+                    setDirty(false);
+                    return;
+                }
+                setMode(false);
+                resetUnsaved();
+            });
+
+            inputs.forEach((input) => {
+                input.addEventListener("input", refreshDirtyState);
+                input.addEventListener("change", refreshDirtyState);
+            });
+            checkboxes.forEach((checkbox) => {
+                checkbox.addEventListener("change", refreshDirtyState);
+            });
+            deleteButtons.forEach((button) => {
+                button.addEventListener("click", (event) => {
+                    const row = button.closest("tr");
+                    const username = row ? (row.querySelector("td strong")?.textContent || row.querySelector("td")?.textContent || "this user") : "this user";
+                    if (!window.confirm(`Delete ${username.trim()}?`)) {
+                        event.preventDefault();
+                    }
+                });
+            });
+
+            form.addEventListener("submit", (event) => {
+                const submitter = event.submitter;
+                const isDeleteAction = Boolean(submitter && deleteButtons.includes(submitter));
+                const isSaveAction = Boolean(saveButton && submitter === saveButton);
+
+                if (isDeleteAction) {
+                    return;
+                }
+                if (!isSaveAction) {
+                    event.preventDefault();
+                    return;
+                }
+                if (!toggle.checked || snapshot() === baseline) {
+                    event.preventDefault();
+                }
+            });
+
+            window.addEventListener("pagehide", discardPendingChanges);
+            window.addEventListener("beforeunload", discardPendingChanges);
+            window.addEventListener("pageshow", (event) => {
+                if (!event.persisted) {
+                    return;
+                }
+                discardPendingChanges();
+            });
+
+            setMode(false);
+            toggle.checked = false;
+            setDirty(false);
+        };
+
+        wireEditToggle(
+            "admin-edit-toggle",
+            "admin-users-form",
+            ".admin-edit-input",
+            "admin-save-wrap",
+            "",
+            ".admin-user-delete"
+        );
+        wireEditToggle(
+            "admin-event-edit-toggle",
+            "admin-events-form",
+            ".admin-event-edit-input",
+            "admin-event-save-wrap",
+            ".admin-event-edit-input-checkbox"
+        );
+
+        const createUserForm = document.getElementById("admin-create-user-form");
+        const createDialog = document.getElementById("admin-create-confirm-dialog");
+        const createConfirmOk = document.getElementById("admin-create-confirm-ok");
+        const createConfirmCancel = document.getElementById("admin-create-confirm-cancel");
+        const createConfirmSkip = document.getElementById("admin-create-confirm-skip");
+        const skipKey = "admin_create_user_confirm_skip";
+        let submitAfterConfirm = false;
+
+        if (createUserForm && createDialog && createConfirmOk && createConfirmCancel && createConfirmSkip) {
+            createUserForm.addEventListener("submit", (event) => {
+                if (submitAfterConfirm) {
+                    submitAfterConfirm = false;
+                    return;
+                }
+                if (localStorage.getItem(skipKey) === "1") {
+                    return;
+                }
+                event.preventDefault();
+                createDialog.showModal();
+            });
+
+            createConfirmCancel.addEventListener("click", () => {
+                createDialog.close();
+            });
+
+            createConfirmOk.addEventListener("click", () => {
+                if (createConfirmSkip.checked) {
+                    localStorage.setItem(skipKey, "1");
+                }
+                createDialog.close();
+                submitAfterConfirm = true;
+                createUserForm.requestSubmit();
+            });
+        }
+    })();
+</script>
+{% endblock %}
+

@@ -1,0 +1,182 @@
+{% extends "events/base.html" %}
+
+{% block title %}Participants | UniLink Network{% endblock %}
+{% block workspace_heading %}Participants{% endblock %}
+{% block workspace_subtitle %}Select an event and manage RSVP participant list.{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Participants</h1>
+    <div class="admin-edit-controls">
+        <a class="button alt" href="{% url 'checkin_center' %}">Check-In Center</a>
+        {% if selected_event and participants %}
+            <label class="switch-wrap" for="participants-edit-toggle">
+                <span>Edit Mode</span>
+                <input id="participants-edit-toggle" type="checkbox">
+                <span class="switch-slider"></span>
+            </label>
+            <div class="admin-save-wrap is-hidden" id="participants-save-wrap">
+                <button type="submit" class="button" form="participants-form">Save</button>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="split-grid">
+    <article class="form-card">
+        <h3>Choose Event</h3>
+        <form method="get">
+            <label class="field">
+                <span>Event</span>
+                <select name="event">
+                    {% for event in events_list %}
+                        <option value="{{ event.id }}" {% if selected_event and selected_event.id == event.id %}selected{% endif %}>
+                            {{ event.title }} ({{ event.start_at|date:"M d, h:i A" }})
+                        </option>
+                    {% empty %}
+                        <option value="">No events available</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="button" type="submit">Show Participants</button>
+        </form>
+    </article>
+
+    <article class="table-shell">
+        <h3>
+            RSVP Participants
+            {% if selected_event %}
+                for {{ selected_event.title }}
+            {% endif %}
+        </h3>
+        <form method="post" id="participants-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="remove_participants">
+            {% if selected_event %}
+                <input type="hidden" name="event" value="{{ selected_event.id }}">
+            {% endif %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Remove</th>
+                        <th>Attendee</th>
+                        <th>Username</th>
+                        <th>Status</th>
+                        <th>Code</th>
+                        <th>RSVP Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rsvp in participants %}
+                        <tr>
+                            <td>
+                                <input
+                                    type="checkbox"
+                                    name="remove_rsvp"
+                                    value="{{ rsvp.id }}"
+                                    class="participants-remove-checkbox"
+                                    disabled
+                                >
+                            </td>
+                            <td>{{ rsvp.user.get_full_name|default:rsvp.user.username }}</td>
+                            <td>{{ rsvp.user.username }}</td>
+                            <td>{{ rsvp.get_status_display }}</td>
+                            <td>{{ rsvp.checkin_code }}</td>
+                            <td>{{ rsvp.created_at|date:"M d, Y h:i A" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6">No RSVP participants for this event.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </form>
+    </article>
+</section>
+
+<script>
+    (function () {
+        const toggle = document.getElementById("participants-edit-toggle");
+        const form = document.getElementById("participants-form");
+        const saveWrap = document.getElementById("participants-save-wrap");
+        const saveButton = saveWrap ? saveWrap.querySelector("button[type='submit']") : null;
+        const boxes = form ? Array.from(form.querySelectorAll(".participants-remove-checkbox")) : [];
+
+        if (!toggle || !form || !saveWrap || !boxes.length) return;
+
+        let baseline = "";
+
+        const snapshot = () => boxes.map((box) => `${box.value}:${box.checked}`).join("|");
+
+        const setDirty = (dirty) => {
+            saveWrap.classList.toggle("is-hidden", !dirty || !toggle.checked);
+        };
+
+        const setEnabled = (enabled) => {
+            boxes.forEach((box) => {
+                box.disabled = !enabled;
+            });
+        };
+
+        const resetUnsaved = () => {
+            form.reset();
+            setDirty(false);
+        };
+
+        const discardPendingChanges = () => {
+            if (!toggle.checked) return;
+            setEnabled(false);
+            resetUnsaved();
+            toggle.checked = false;
+            baseline = snapshot();
+        };
+
+        const refreshDirtyState = () => {
+            if (!toggle.checked) {
+                setDirty(false);
+                return;
+            }
+            setDirty(snapshot() !== baseline);
+        };
+
+        toggle.addEventListener("change", () => {
+            if (toggle.checked) {
+                setEnabled(true);
+                baseline = snapshot();
+                setDirty(false);
+                return;
+            }
+            setEnabled(false);
+            resetUnsaved();
+        });
+
+        boxes.forEach((box) => {
+            box.addEventListener("change", refreshDirtyState);
+        });
+
+        form.addEventListener("submit", (event) => {
+            const submitter = event.submitter;
+            const isSaveAction = Boolean(saveButton && submitter === saveButton);
+            if (!isSaveAction) {
+                event.preventDefault();
+                return;
+            }
+            if (!toggle.checked || snapshot() === baseline) {
+                event.preventDefault();
+            }
+        });
+
+        window.addEventListener("pagehide", discardPendingChanges);
+        window.addEventListener("beforeunload", discardPendingChanges);
+        window.addEventListener("pageshow", (event) => {
+            if (!event.persisted) return;
+            discardPendingChanges();
+        });
+
+        setEnabled(false);
+        toggle.checked = false;
+        setDirty(false);
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "events/base.html" %}
+
+{% block title %}Notifications | UniLink Network{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Notifications</h1>
+</section>
+
+{% if incoming_requests %}
+    <section class="form-card wide">
+        <h2>Friend Requests</h2>
+        <div class="friends-list">
+            {% for req in incoming_requests %}
+                <article class="friend-item">
+                    <div class="friend-left">
+                        <span class="status-dot online"></span>
+                        <div>
+                            <strong>{{ req.sender.username }}</strong>
+                            <p class="helper">{{ req.message }}</p>
+                        </div>
+                    </div>
+                    <div class="friend-right">
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="respond_friend_request">
+                            <input type="hidden" name="friend_request_id" value="{{ req.id }}">
+                            <button class="button" type="submit" name="decision" value="accept">Accept</button>
+                            <button class="button alt" type="submit" name="decision" value="decline">Decline</button>
+                        </form>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+
+<section class="card-grid">
+    {% for item in notifications %}
+        <article class="event-card">
+            <p>{{ item.message }}</p>
+            {% if item.event %}
+                <p><a href="{% url 'event_detail' item.event.slug %}">Open event</a></p>
+            {% endif %}
+            <p class="meta">{{ item.created_at|date:"M d, Y h:i A" }}</p>
+        </article>
+    {% empty %}
+        <article class="blank-card">No notifications yet.</article>
+    {% endfor %}
+</section>
+{% endblock %}
+

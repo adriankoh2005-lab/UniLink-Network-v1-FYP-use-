@@ -1,0 +1,39 @@
+{% extends "events/base.html" %}
+
+{% block title %}Settings | UniLink Network{% endblock %}
+{% block workspace_heading %}Settings{% endblock %}
+{% block workspace_subtitle %}Manage your preferences and account shortcuts.{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Settings</h1>
+</section>
+
+<section class="settings-grid">
+    <article class="form-card">
+        <h3>Appearance</h3>
+        <p class="helper">Switch between light and dark mode anytime.</p>
+        <button
+            type="button"
+            class="button alt theme-setting-button"
+            data-theme-toggle
+            data-label-dark="Dark Mode: On"
+            data-label-light="Dark Mode: Off"
+        >Dark Mode: Off</button>
+    </article>
+
+    <article class="form-card">
+        <h3>Account</h3>
+        <p class="helper">Username: <strong>{{ user.username }}</strong></p>
+        <p class="helper">Email: <strong>{{ user.email|default:"Not set" }}</strong></p>
+        <a class="button alt" href="{% url 'profile' %}">Edit Profile</a>
+    </article>
+
+    <article class="form-card">
+        <h3>Help</h3>
+        <p class="helper">Need walkthroughs for each page and function?</p>
+        <a class="button help-cta-button" href="{% url 'help_page' %}">Need more help? Click here</a>
+    </article>
+</section>
+{% endblock %}
+

@@ -1,0 +1,125 @@
+{% extends "events/base.html" %}
+
+{% block title %}Dashboard | UniLink Network{% endblock %}
+{% block workspace_heading %}Dashboard{% endblock %}
+{% block workspace_subtitle %}Overview of activity, events and attendance metrics.{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Dashboard</h1>
+    <a class="button alt" href="{% url 'event_list' %}">Explore Events</a>
+</section>
+
+<section class="stat-grid">
+    <article>
+        <h3>{{ user_rsvps }}</h3>
+        <p>Your Active RSVPs</p>
+    </article>
+    <article>
+        <h3>{{ upcoming_rsvps }}</h3>
+        <p>Your Upcoming RSVPs</p>
+    </article>
+    <article>
+        <h3>{{ credits_summary.earned }} / {{ credits_summary.target }}</h3>
+        <p>{{ credits_summary.year }} Engagement Credits</p>
+    </article>
+    <article>
+        <h3>{{ credits_summary.remaining }}</h3>
+        <p>Credits Left to Target</p>
+    </article>
+    {% if organizer_stats %}
+        <article>
+            <h3>{{ organizer_stats.events_count }}</h3>
+            <p>Events You Organize</p>
+        </article>
+        <article>
+            <h3>{{ organizer_stats.registrations_count }}</h3>
+            <p>Total Registrations</p>
+        </article>
+        <article>
+            <h3>{{ organizer_stats.checkins_count }}</h3>
+            <p>Total Check-Ins</p>
+        </article>
+    {% endif %}
+</section>
+
+<section class="quick-tools">
+    <article class="tool-card">
+        <h3>Quick Actions</h3>
+        <div class="tool-links">
+            <a href="{% url 'profile' %}">Profile</a>
+            <a href="{% url 'my_rsvps' %}">My RSVPs</a>
+            <a href="{% url 'notifications' %}">Notifications</a>
+            <a href="{% url 'settings' %}">Settings</a>
+            {% if organizer_stats %}
+                <a href="{% url 'event_create' %}">Create Event</a>
+                <a href="{% url 'organizer_dashboard' %}">Organizer Panel</a>
+            {% endif %}
+        </div>
+    </article>
+    <article class="tool-card">
+        <h3>Recent Notifications</h3>
+        {% for item in recent_notifications %}
+            <p class="helper">
+                {{ item.message }}
+                {% if item.event %}
+                    <a href="{% url 'event_detail' item.event.slug %}">Open</a>
+                {% endif %}
+            </p>
+        {% empty %}
+            <p class="helper">No notifications yet.</p>
+        {% endfor %}
+    </article>
+</section>
+
+<section class="split-grid">
+    <article class="table-shell">
+        <h3>Category Breakdown</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Total Events</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in category_breakdown %}
+                    <tr>
+                        <td>{{ row.category|title }}</td>
+                        <td>{{ row.total }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="2">No published events yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+
+    <article class="table-shell">
+        <h3>Upcoming Events</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Event</th>
+                    <th>Start</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in upcoming_events %}
+                    <tr>
+                        <td><a href="{% url 'event_detail' event.slug %}">{{ event.title }}</a></td>
+                        <td>{{ event.start_at|date:"M d, h:i A" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="2">No upcoming events.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+</section>
+{% endblock %}
+

@@ -1,0 +1,60 @@
+{% extends "events/base.html" %}
+
+{% block title %}{{ event.title }} | UniLink Network{% endblock %}
+
+{% block content %}
+<article class="detail-shell">
+    <header class="detail-top">
+        <p class="category">{{ event.get_category_display }}</p>
+        <h1>{{ event.title }}</h1>
+        <p class="lead">{{ event.summary }}</p>
+        {% if event.tags.all %}
+            <p class="tag-row">
+                {% for tag in event.tags.all %}
+                    <span class="tag-pill">{{ tag.name }}</span>
+                {% endfor %}
+            </p>
+        {% endif %}
+    </header>
+
+    <section class="detail-grid">
+        <div class="detail-main">
+            <h3>About this event</h3>
+            <p>{{ event.description|linebreaks }}</p>
+            {% if event.banner_url %}
+                <img src="{{ event.banner_url }}" alt="{{ event.title }} banner" class="banner">
+            {% endif %}
+        </div>
+        <aside class="detail-side">
+            <h3>Details</h3>
+            <p><strong>Date:</strong> {{ event.start_at|date:"M d, Y h:i A" }}</p>
+            <p><strong>Ends:</strong> {{ event.end_at|date:"M d, Y h:i A" }}</p>
+            <p><strong>Venue:</strong> {{ event.venue }}</p>
+            <p><strong>Engagement Credits:</strong> {{ event.engagement_credits }}</p>
+            <p><strong>Bring:</strong> {{ event.bring_items|default:"No special items required." }}</p>
+            <p><strong>Capacity:</strong> {{ event.capacity }}</p>
+            <p><strong>Spots left:</strong> {{ event.spots_left }}</p>
+
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'rsvp_action' event.slug %}">
+                    {% csrf_token %}
+                    {% if user_rsvp and user_rsvp.status != "cancelled" %}
+                        <input type="hidden" name="action" value="cancel">
+                        <button class="button danger" type="submit">Cancel RSVP</button>
+                    {% else %}
+                        <input type="hidden" name="action" value="register">
+                        <button class="button" type="submit">RSVP Now</button>
+                    {% endif %}
+                </form>
+                {% if user_rsvp and user_rsvp.status != "cancelled" %}
+                    <p class="chip">Your check-in code: <strong>{{ user_rsvp.checkin_code }}</strong></p>
+                    <p class="helper">Show this code at event check-in.</p>
+                {% endif %}
+            {% else %}
+                <a class="button" href="{% url 'login' %}?next={% url 'event_detail' event.slug %}">Login to RSVP</a>
+            {% endif %}
+        </aside>
+    </section>
+</article>
+{% endblock %}
+

@@ -1,0 +1,35 @@
+{% extends "events/base.html" %}
+
+{% block title %}AI Helper | UniLink Network{% endblock %}
+{% block workspace_heading %}AI Helper{% endblock %}
+{% block workspace_subtitle %}Smart assistant with guided option-based flows.{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>AI Helper</h1>
+</section>
+
+<article class="form-card wide ai-helper-intro">
+    <p>
+        AI Helper uses guided options only. Choose a situation first, then choose a related question or action.
+        It covers events and RSVP, Engagement Credits, friends and chat, organizer tools, admin tools and help flows.
+    </p>
+    <button type="button" class="button" data-ai-open-floating>Open Floating Chat</button>
+</article>
+
+<section class="ai-helper-page-shell">
+    <article class="tool-card">
+        <h3>Situation Options</h3>
+        <p class="helper">Click one situation and AI Helper will show related questions and quick actions.</p>
+        <div class="tool-links ai-scenario-links">
+            <button type="button" class="button alt" data-ai-open-floating data-ai-scenario-launch="events_rsvp">Events and RSVP</button>
+            <button type="button" class="button alt" data-ai-open-floating data-ai-scenario-launch="account_profile">Account and Profile</button>
+            <button type="button" class="button alt" data-ai-open-floating data-ai-scenario-launch="chat_social">Friends and Chat</button>
+            <button type="button" class="button alt" data-ai-open-floating data-ai-scenario-launch="organizer_tools">Organizer Tools</button>
+            <button type="button" class="button alt" data-ai-open-floating data-ai-scenario-launch="admin_tools">Admin Tools</button>
+            <button type="button" class="button alt" data-ai-open-floating data-ai-scenario-launch="help_support">Help and Support</button>
+        </div>
+        <p class="helper">Use the option buttons to navigate all common situations.</p>
+    </article>
+</section>
+{% endblock %}

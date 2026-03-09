@@ -1,0 +1,135 @@
+{% extends "events/base.html" %}
+
+{% block title %}UniLink Network{% endblock %}
+
+{% block content %}
+<section class="hero control-hub">
+    <div class="hub-banner">
+        <h1>UniLink Network Control Hub</h1>
+        <p class="lead">Manage event cards, registrations, attendance and organizer workflows in one workspace.</p>
+        <div class="hero-pills">
+            <span>Discovery</span>
+            <span>RSVP</span>
+            <span>Check-In</span>
+        </div>
+        <div class="hero-actions">
+            <a class="button" href="{% url 'event_list' %}">Browse Events</a>
+            {% if user.is_authenticated and is_organizer_user %}
+                <a class="button" href="{% url 'event_create' %}">Create Event</a>
+            {% elif not user.is_authenticated %}
+                <a class="button alt" href="{% url 'register' %}">Create Account</a>
+            {% endif %}
+        </div>
+    </div>
+    <aside class="stat-grid hub-stats">
+        <article>
+            <h3>{{ total_events }}</h3>
+            <p>Total Published Events</p>
+        </article>
+        <article>
+            <h3>{{ total_rsvps }}</h3>
+            <p>Active RSVPs</p>
+        </article>
+        <article>
+            <h3>{{ featured_events|length }}</h3>
+            <p>Featured This Week</p>
+        </article>
+    </aside>
+</section>
+
+<section class="section-head">
+    <h2>Quick Tools</h2>
+</section>
+<section class="quick-tools">
+    <article class="tool-card">
+        <h3>Explore Events</h3>
+        <p>Search upcoming campus activities, talks and competitions.</p>
+        <a class="button" href="{% url 'event_list' %}">Open Event Feed</a>
+    </article>
+    <article class="tool-card">
+        <h3>Account Actions</h3>
+        {% if user.is_authenticated %}
+            <p>Open your profile-related pages fast.</p>
+            <div class="tool-links">
+                <a href="{% url 'my_rsvps' %}">My RSVPs</a>
+                <a href="{% url 'notifications' %}">Notifications</a>
+                <a href="{% url 'settings' %}">Settings</a>
+            </div>
+        {% else %}
+            <p>Create your account to start RSVPing and tracking events.</p>
+            <a class="button alt" href="{% url 'register' %}">Create Account</a>
+        {% endif %}
+    </article>
+</section>
+
+<section class="section-head">
+    <h2>Featured Events</h2>
+    <a href="{% url 'event_list' %}">View all</a>
+</section>
+
+<form method="get" action="{% url 'event_list' %}" class="toolbar-shell">
+    <div class="toolbar-grid">
+        <div class="search-input-wrap" id="home-tag-picker-wrap">
+            <input
+                type="search"
+                name="q"
+                placeholder="Search..."
+                id="home-event-search-input"
+                autocomplete="off"
+            >
+            <section class="tag-picker-dropdown" id="home-tag-picker-dropdown">
+                <p class="helper">Filter by Tags (multi-select)</p>
+                <div class="tag-filter-grid horizontal-tag-grid">
+                    {% for tag in tag_choices %}
+                        <label class="tag-filter-item">
+                            <input type="checkbox" name="tag" value="{{ tag.slug }}">
+                            <span>{{ tag.name }}</span>
+                        </label>
+                    {% empty %}
+                        <p class="helper">No tags available.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <select name="sort">
+            <option value="newest" selected>Newest</option>
+            <option value="oldest">Oldest</option>
+        </select>
+
+        <input type="date" name="start_date" aria-label="Start date">
+        <input type="date" name="end_date" aria-label="End date">
+        <input type="text" name="organizer" placeholder="Organizer">
+
+        <button class="button" type="submit">Search</button>
+    </div>
+</form>
+
+<section class="event-feed">
+    {% for event in featured_events %}
+        {% include "events/_event_feed_card.html" with event=event %}
+    {% empty %}
+        <article class="blank-card">No events yet. Start by creating one in the organizer panel.</article>
+    {% endfor %}
+</section>
+
+<script>
+    (function () {
+        const wrap = document.getElementById("home-tag-picker-wrap");
+        const input = document.getElementById("home-event-search-input");
+        if (!wrap || !input) return;
+
+        const openDropdown = () => wrap.classList.add("is-open");
+        const closeDropdown = () => wrap.classList.remove("is-open");
+
+        input.addEventListener("focus", openDropdown);
+        input.addEventListener("click", openDropdown);
+        document.addEventListener("click", (event) => {
+            if (!wrap.contains(event.target)) {
+                closeDropdown();
+            }
+        });
+    })();
+</script>
+{% endblock %}
+

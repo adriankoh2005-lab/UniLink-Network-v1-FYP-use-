@@ -1,0 +1,31 @@
+{% extends "events/base.html" %}
+
+{% block title %}Login | UniLink Network{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <h1>Welcome back</h1>
+    <form method="post" class="form-card">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="error-box">
+                {% for err in form.non_field_errors %}
+                    <small class="error">{{ err }}</small>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% for field in form %}
+            <label class="field{% if field.errors %} has-error{% endif %}">
+                <span>{{ field.label }}</span>
+                {{ field }}
+                {% if field.errors %}
+                    <small class="error">{{ field.errors|striptags }}</small>
+                {% endif %}
+            </label>
+        {% endfor %}
+        <button class="button" type="submit">Login</button>
+    </form>
+    <p class="helper">No account yet? <a href="{% url 'register' %}">Create one</a>.</p>
+</section>
+{% endblock %}
+

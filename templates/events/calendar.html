@@ -1,0 +1,259 @@
+{% extends "events/base.html" %}
+
+{% block title %}Calendar | UniLink Network{% endblock %}
+{% block workspace_heading %}Calendar{% endblock %}
+{% block workspace_subtitle %}Click a date to view weekday details and your event involvement.{% endblock %}
+
+{% block content %}
+<section class="stat-grid">
+    <article>
+        <h3>{{ related_total }}</h3>
+        <p>Related Events</p>
+    </article>
+    <article>
+        <h3>{{ upcoming_total }}</h3>
+        <p>Upcoming</p>
+    </article>
+    <article>
+        <h3>{{ live_total }}</h3>
+        <p>Live Now</p>
+    </article>
+</section>
+
+<section class="section-head">
+    <h1>Interactive Calendar</h1>
+</section>
+
+<section class="calendar-shell">
+    <article class="calendar-widget">
+        <header class="calendar-header">
+            <h2 id="calendar-month-label">Month</h2>
+            <div class="calendar-nav">
+                <button type="button" class="button alt calendar-nav-btn" id="calendar-prev" aria-label="Previous month">&#9664;</button>
+                <button type="button" class="button alt calendar-nav-btn" id="calendar-next" aria-label="Next month">&#9654;</button>
+            </div>
+        </header>
+        <div class="calendar-weekdays">
+            <span>S</span>
+            <span>M</span>
+            <span>T</span>
+            <span>W</span>
+            <span>T</span>
+            <span>F</span>
+            <span>S</span>
+        </div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+    </article>
+
+    <article class="calendar-day-details form-card wide">
+        <h2 id="calendar-day-heading">Select a date</h2>
+        <p class="helper" id="calendar-day-subtitle">Day details will appear here.</p>
+        <div id="calendar-day-events"></div>
+    </article>
+</section>
+
+<section class="section-head">
+    <h2>All Related Events</h2>
+</section>
+<section class="table-shell">
+    <table>
+        <thead>
+            <tr>
+                <th>Event</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Venue</th>
+                <th>Organizer</th>
+                <th>Relation</th>
+                <th>RSVP Status</th>
+                <th>Involvement</th>
+                <th>Timeline</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td><a href="{% url 'event_detail' row.event.slug %}">{{ row.event.title }}</a></td>
+                    <td>{{ row.event.start_at|date:"M d, Y h:i A" }}</td>
+                    <td>{{ row.event.end_at|date:"M d, Y h:i A" }}</td>
+                    <td>{{ row.event.venue }}</td>
+                    <td>{{ row.event.organizer.username }}</td>
+                    <td>{{ row.relation }}</td>
+                    <td>{{ row.rsvp_status }}</td>
+                    <td>
+                        <span class="chip involvement-chip {{ row.involved_key }}">{{ row.involved_label }}</span>
+                    </td>
+                    <td>
+                        <span class="chip timeline-chip {{ row.timeline_key }}">{{ row.timeline_label }}</span>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="9">No related events yet.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+{{ calendar_events|json_script:"calendar-events-data" }}
+<script>
+    (function () {
+        const eventsDataEl = document.getElementById("calendar-events-data");
+        const monthLabel = document.getElementById("calendar-month-label");
+        const grid = document.getElementById("calendar-grid");
+        const prevButton = document.getElementById("calendar-prev");
+        const nextButton = document.getElementById("calendar-next");
+        const dayHeading = document.getElementById("calendar-day-heading");
+        const daySubtitle = document.getElementById("calendar-day-subtitle");
+        const dayEvents = document.getElementById("calendar-day-events");
+        if (!eventsDataEl || !monthLabel || !grid || !prevButton || !nextButton || !dayHeading || !daySubtitle || !dayEvents) {
+            return;
+        }
+
+        const events = JSON.parse(eventsDataEl.textContent || "[]");
+        const eventsByDate = events.reduce((acc, item) => {
+            if (!acc[item.date]) {
+                acc[item.date] = [];
+            }
+            acc[item.date].push(item);
+            return acc;
+        }, {});
+
+        const today = new Date();
+        const state = {
+            year: today.getFullYear(),
+            month: today.getMonth(),
+            selectedDate: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`,
+        };
+
+        const formatMonthTitle = (year, month) =>
+            new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+        const formatFullDate = (iso) => {
+            const [year, month, day] = iso.split("-").map((value) => parseInt(value, 10));
+            const dateObj = new Date(year, month - 1, day);
+            return {
+                weekday: dateObj.toLocaleDateString("en-US", { weekday: "long" }),
+                readable: dateObj.toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                }),
+            };
+        };
+
+        const renderDayDetails = (isoDate) => {
+            state.selectedDate = isoDate;
+            const info = formatFullDate(isoDate);
+            dayHeading.textContent = `${info.weekday}, ${info.readable}`;
+            const dayList = eventsByDate[isoDate] || [];
+            if (!dayList.length) {
+                daySubtitle.textContent = "No event on this day.";
+                dayEvents.innerHTML = '<p class="helper">No event.</p>';
+                return;
+            }
+
+            daySubtitle.textContent = `${dayList.length} event(s) found for this day.`;
+            dayEvents.innerHTML = dayList
+                .map((eventItem) => `
+                    <article class="calendar-event-item">
+                        <h3>${eventItem.title}</h3>
+                        <p><strong>Time:</strong> ${eventItem.start_at} - ${eventItem.end_at}</p>
+                        <p><strong>Venue:</strong> ${eventItem.venue}</p>
+                        <p><strong>Organizer:</strong> ${eventItem.organizer}</p>
+                        <p><strong>Involvement:</strong> <span class="chip involvement-chip ${eventItem.involved_key}">${eventItem.involved_label}</span></p>
+                        <p><strong>Relation:</strong> ${eventItem.relation}</p>
+                    </article>
+                `)
+                .join("");
+        };
+
+        const renderCalendar = () => {
+            monthLabel.textContent = formatMonthTitle(state.year, state.month);
+            grid.innerHTML = "";
+
+            const firstDay = new Date(state.year, state.month, 1).getDay();
+            const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(state.year, state.month, 0).getDate();
+
+            for (let cell = 0; cell < 42; cell += 1) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "calendar-day";
+                let year = state.year;
+                let month = state.month;
+                let dayNumber = 1;
+
+                if (cell < firstDay) {
+                    dayNumber = daysInPrevMonth - firstDay + cell + 1;
+                    month -= 1;
+                    if (month < 0) {
+                        month = 11;
+                        year -= 1;
+                    }
+                    button.classList.add("muted");
+                } else if (cell >= firstDay + daysInMonth) {
+                    dayNumber = cell - (firstDay + daysInMonth) + 1;
+                    month += 1;
+                    if (month > 11) {
+                        month = 0;
+                        year += 1;
+                    }
+                    button.classList.add("muted");
+                } else {
+                    dayNumber = cell - firstDay + 1;
+                }
+
+                const isoDate = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
+                button.dataset.date = isoDate;
+                button.textContent = String(dayNumber);
+
+                if (eventsByDate[isoDate] && eventsByDate[isoDate].length > 0) {
+                    button.classList.add("has-event");
+                }
+                if (isoDate === state.selectedDate) {
+                    button.classList.add("selected");
+                }
+
+                button.addEventListener("click", () => {
+                    const picked = button.dataset.date;
+                    const pickedDate = new Date(`${picked}T00:00:00`);
+                    state.year = pickedDate.getFullYear();
+                    state.month = pickedDate.getMonth();
+                    state.selectedDate = picked;
+                    renderCalendar();
+                    renderDayDetails(picked);
+                });
+
+                grid.appendChild(button);
+            }
+        };
+
+        prevButton.addEventListener("click", () => {
+            state.month -= 1;
+            if (state.month < 0) {
+                state.month = 11;
+                state.year -= 1;
+            }
+            state.selectedDate = `${state.year}-${String(state.month + 1).padStart(2, "0")}-01`;
+            renderCalendar();
+            renderDayDetails(state.selectedDate);
+        });
+
+        nextButton.addEventListener("click", () => {
+            state.month += 1;
+            if (state.month > 11) {
+                state.month = 0;
+                state.year += 1;
+            }
+            state.selectedDate = `${state.year}-${String(state.month + 1).padStart(2, "0")}-01`;
+            renderCalendar();
+            renderDayDetails(state.selectedDate);
+        });
+
+        renderCalendar();
+        renderDayDetails(state.selectedDate);
+    })();
+</script>
+{% endblock %}

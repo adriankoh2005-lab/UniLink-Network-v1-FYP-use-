@@ -1,0 +1,46 @@
+{% extends "events/base.html" %}
+
+{% block title %}Profile | UniLink Network{% endblock %}
+{% block workspace_heading %}Profile{% endblock %}
+{% block workspace_subtitle %}Update your account and personal information.{% endblock %}
+
+{% block content %}
+<section class="settings-grid">
+    <article class="form-card">
+        <h3>Edit Profile</h3>
+        <form method="post">
+            {% csrf_token %}
+
+            {% for field in user_form %}
+                <label class="field">
+                    <span>{{ field.label }}</span>
+                    {{ field }}
+                    {% if field.errors %}
+                        <small class="error">{{ field.errors|striptags }}</small>
+                    {% endif %}
+                </label>
+            {% endfor %}
+
+            {% for field in profile_form %}
+                <label class="field">
+                    <span>{{ field.label }}</span>
+                    {{ field }}
+                    {% if field.errors %}
+                        <small class="error">{{ field.errors|striptags }}</small>
+                    {% endif %}
+                </label>
+            {% endfor %}
+
+            <button class="button" type="submit">Save Changes</button>
+        </form>
+    </article>
+
+    <article class="form-card">
+        <h3>Account Overview</h3>
+        <p class="helper"><strong>Role:</strong> {{ user.profile.get_role_display }}</p>
+        <p class="helper"><strong>Joined:</strong> {{ user.date_joined|date:"M d, Y" }}</p>
+        <p class="helper">You can update your username, full name, email and department here.</p>
+    </article>
+</section>
+{% endblock %}
+

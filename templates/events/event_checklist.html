@@ -1,0 +1,75 @@
+{% extends "events/base.html" %}
+
+{% block title %}Event Check List | UniLink Network{% endblock %}
+{% block workspace_heading %}Event Check List{% endblock %}
+{% block workspace_subtitle %}Choose an event and review checked-in attendees.{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Event Check List</h1>
+    <a class="button alt" href="{% url 'checkin_center' %}">Back to Check-In Center</a>
+</section>
+
+<section class="split-grid">
+    <article class="form-card">
+        <h3>Select Event</h3>
+        <form method="get">
+            <label class="field">
+                <span>Event</span>
+                <select name="event">
+                    {% for event in events_list %}
+                        <option value="{{ event.id }}" {% if selected_event and event.id == selected_event.id %}selected{% endif %}>
+                            {{ event.title }} ({{ event.start_at|date:"M d, h:i A" }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="button" type="submit">Show Check-Ins</button>
+        </form>
+
+        {% if selected_event %}
+            <p class="helper"><strong>Venue:</strong> {{ selected_event.venue }}</p>
+            <p class="helper"><strong>Date:</strong> {{ selected_event.start_at|date:"M d, Y h:i A" }} - {{ selected_event.end_at|date:"M d, Y h:i A" }}</p>
+            <p class="helper"><strong>Checked In:</strong> {{ checked_in_total }} / {{ registered_total }}</p>
+        {% else %}
+            <p class="helper">No available events yet.</p>
+        {% endif %}
+    </article>
+
+    <article class="table-shell">
+        <h3>Checked-In Attendees</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Attendee</th>
+                    <th>Username</th>
+                    <th>Code</th>
+                    <th>Checked In By</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in checkins %}
+                    <tr>
+                        <td>{{ item.rsvp.user.get_full_name|default:item.rsvp.user.username }}</td>
+                        <td>{{ item.rsvp.user.username }}</td>
+                        <td>{{ item.rsvp.checkin_code }}</td>
+                        <td>
+                            {% if item.checked_in_by %}
+                                {{ item.checked_in_by.get_full_name|default:item.checked_in_by.username }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>{{ item.checked_in_at|date:"M d, Y h:i A" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5">No attendees checked in for this event yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+</section>
+{% endblock %}

@@ -1,0 +1,116 @@
+<article class="event-card event-feed-card">
+    <header class="event-feed-head">
+        <span class="event-feed-avatar" aria-hidden="true">{{ event.organizer.username|slice:":1"|upper }}</span>
+        <div class="event-feed-author-wrap">
+            <p class="event-feed-author">
+                <strong>{{ event.organizer.get_full_name|default:event.organizer.username }}</strong>
+                <span>@{{ event.organizer.username }} | Campus Member</span>
+            </p>
+            <p class="event-feed-time">Posted {{ event.created_at|date:"M d, Y h:i A" }}</p>
+        </div>
+        <a class="event-feed-menu" href="{% url 'event_detail' event.slug %}" aria-label="Open event">...</a>
+    </header>
+
+    <div class="event-feed-body">
+        <p class="category">{{ event.get_category_display }}</p>
+        <h3 class="event-feed-title"><a href="{% url 'event_detail' event.slug %}">{{ event.title }}</a></h3>
+        <div class="event-feed-schedule-row">
+            <span><strong>Date:</strong> {{ event.start_at|date:"j/n" }} - {{ event.end_at|date:"j/n" }}</span>
+            <span>
+                <strong>Time:</strong>
+                {% if event.start_at|date:"i" == "00" and event.end_at|date:"i" == "00" %}
+                    {% if event.start_at|date:"A" == event.end_at|date:"A" %}
+                        {{ event.start_at|date:"g" }}-{{ event.end_at|date:"g" }} {{ event.start_at|date:"A" }}
+                    {% else %}
+                        {{ event.start_at|date:"g A" }}-{{ event.end_at|date:"g A" }}
+                    {% endif %}
+                {% else %}
+                    {% if event.start_at|date:"A" == event.end_at|date:"A" %}
+                        {{ event.start_at|date:"g:i" }}-{{ event.end_at|date:"g:i" }} {{ event.start_at|date:"A" }}
+                    {% else %}
+                        {{ event.start_at|date:"g:i A" }}-{{ event.end_at|date:"g:i A" }}
+                    {% endif %}
+                {% endif %}
+            </span>
+        </div>
+
+        <p class="event-feed-do"><strong>Do What:</strong> {{ event.summary }}</p>
+        {% if event.bring_items %}
+            <p class="event-feed-bring"><strong>Bring:</strong> {{ event.bring_items }}</p>
+        {% endif %}
+
+        <div class="event-feed-detail-grid">
+            <p>
+                <span class="event-feed-label">Venue</span>
+                <strong>{{ event.venue }}</strong>
+            </p>
+            <p>
+                <span class="event-feed-label">Organizer</span>
+                <strong>{{ event.organizer.get_full_name|default:event.organizer.username }}</strong>
+            </p>
+            <p>
+                <span class="event-feed-label">Capacity</span>
+                <strong>{{ event.capacity }} seats</strong>
+            </p>
+            <p>
+                <span class="event-feed-label">Engagement Credits</span>
+                <strong>{{ event.engagement_credits }}</strong>
+            </p>
+            <p>
+                <span class="event-feed-label">Registrations</span>
+                <strong>{{ event.registered_count|default:event.active_rsvp_count }}</strong>
+            </p>
+            <p>
+                <span class="event-feed-label">Checked In</span>
+                <strong>{{ event.checked_in_count|default:0 }}</strong>
+            </p>
+            <p>
+                <span class="event-feed-label">Status</span>
+                <strong>
+                    {% if event.spots_left > 0 %}
+                        Open ({{ event.spots_left }} left)
+                    {% else %}
+                        Full
+                    {% endif %}
+                </strong>
+            </p>
+        </div>
+
+        <div class="event-feed-info">
+            <span>
+                {% if event.spots_left > 0 %}
+                    {{ event.spots_left }} spots left
+                {% else %}
+                    Event full
+                {% endif %}
+            </span>
+        </div>
+
+        {% if event.tags.all %}
+            <p class="tag-row">
+                {% for tag in event.tags.all %}
+                    <span class="tag-pill">{{ tag.name }}</span>
+                {% endfor %}
+            </p>
+        {% endif %}
+
+        <details class="event-feed-readmore">
+            <summary>Read More</summary>
+            <div class="event-feed-description">{{ event.description|linebreaks }}</div>
+        </details>
+
+        {% if event.banner_url %}
+            <figure class="event-feed-poster">
+                <figcaption>Event Poster</figcaption>
+                <img src="{{ event.banner_url }}" alt="{{ event.title }} banner" class="event-feed-banner">
+            </figure>
+        {% endif %}
+
+        <div class="event-feed-actions">
+            <a class="button" href="{% url 'event_detail' event.slug %}">Open Event</a>
+            {% if user.is_authenticated %}
+                <a class="button alt" href="{% url 'event_detail' event.slug %}">RSVP and Details</a>
+            {% endif %}
+        </div>
+    </div>
+</article>

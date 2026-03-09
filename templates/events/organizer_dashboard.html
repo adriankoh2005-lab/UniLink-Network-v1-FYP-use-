@@ -1,0 +1,61 @@
+{% extends "events/base.html" %}
+
+{% block title %}Organizer Dashboard | UniLink Network{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>Organizer Dashboard</h1>
+    <a class="button" href="{% url 'event_create' %}">Create Event</a>
+</section>
+
+<section class="stat-grid">
+    <article>
+        <h3>{{ total_events }}</h3>
+        <p>Total Events</p>
+    </article>
+    <article>
+        <h3>{{ total_registrations }}</h3>
+        <p>Total Registrations</p>
+    </article>
+</section>
+
+<section class="table-shell">
+    <table>
+        <thead>
+            <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Registrations</th>
+                <th>Checked In</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in event_rows %}
+                <tr>
+                    <td><a href="{% url 'event_detail' row.event.slug %}">{{ row.event.title }}</a></td>
+                    <td>{{ row.event.start_at|date:"M d, Y h:i A" }}</td>
+                    <td>{% if row.event.is_published %}Published{% else %}Draft{% endif %}</td>
+                    <td>{{ row.event.registered_count }}</td>
+                    <td>{{ row.event.checked_in_count }}</td>
+                    <td>
+                        {% if row.can_manage %}
+                            <a href="{% url 'event_update' row.event.slug %}">Edit</a>
+                            |
+                            <a href="{% url 'event_delete' row.event.slug %}">Delete</a>
+                        {% else %}
+                            <a href="{% url 'event_detail' row.event.slug %}">View</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="6">No events created yet.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
+

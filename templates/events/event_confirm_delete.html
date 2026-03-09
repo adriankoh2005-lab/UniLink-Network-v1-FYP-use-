@@ -1,0 +1,18 @@
+{% extends "events/base.html" %}
+
+{% block title %}Delete Event | UniLink Network{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <h1>Delete Event</h1>
+    <article class="form-card">
+        <p>Are you sure you want to delete <strong>{{ event.title }}</strong>?</p>
+        <form method="post">
+            {% csrf_token %}
+            <button class="button danger" type="submit">Delete</button>
+            <a class="button alt" href="{% url 'organizer_dashboard' %}">Cancel</a>
+        </form>
+    </article>
+</section>
+{% endblock %}
+

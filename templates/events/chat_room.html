@@ -1,0 +1,80 @@
+{% extends "events/base.html" %}
+
+{% block title %}Chat with {{ friend.username }} | UniLink Network{% endblock %}
+{% block workspace_heading %}Chat{% endblock %}
+{% block workspace_subtitle %}Conversation with {{ friend.username }}.{% endblock %}
+
+{% block content %}
+<section class="section-head">
+    <h1>{{ friend.username }}</h1>
+    <a class="button alt" href="{% url 'friends' %}">Back to Friends</a>
+</section>
+
+<section class="chat-shell">
+    <article class="chat-history">
+        {% for row in message_rows %}
+            <div class="chat-bubble {% if row.mine %}mine{% else %}theirs{% endif %}">
+                <p>{{ row.obj.body }}</p>
+                <small>
+                    {{ row.obj.created_at|date:"M d, h:i A" }}
+                    {% if row.edited_at_label %} (edited){% endif %}
+                </small>
+                {% if row.mine and not row.obj.deleted_for_everyone %}
+                    <div class="chat-inline-actions">
+                        {% if row.can_edit %}
+                            <details class="chat-inline-edit">
+                                <summary>Edit</summary>
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="edit">
+                                    <input type="hidden" name="message_id" value="{{ row.obj.id }}">
+                                    <textarea name="edit_body" rows="2" maxlength="1200" required>{{ row.obj.body }}</textarea>
+                                    <button class="button alt" type="submit">Save Edit</button>
+                                </form>
+                            </details>
+                        {% endif %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_me">
+                            <input type="hidden" name="message_id" value="{{ row.obj.id }}">
+                            <button class="button alt chat-inline-btn" type="submit">Delete for Me</button>
+                        </form>
+                        {% if row.can_delete_everyone %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_everyone">
+                                <input type="hidden" name="message_id" value="{{ row.obj.id }}">
+                                <button class="button alt chat-inline-btn" type="submit">Delete for Everyone</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% elif not row.mine and not row.obj.deleted_for_everyone %}
+                    <div class="chat-inline-actions">
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_me">
+                            <input type="hidden" name="message_id" value="{{ row.obj.id }}">
+                            <button class="button alt chat-inline-btn" type="submit">Delete for Me</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p class="helper">No messages yet. Start the conversation.</p>
+        {% endfor %}
+    </article>
+
+    <article class="form-card">
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="send">
+            {{ form.body }}
+            {% if form.body.errors %}
+                <small class="error">{{ form.body.errors|striptags }}</small>
+            {% endif %}
+            <button class="button" type="submit">Send</button>
+        </form>
+    </article>
+</section>
+{% endblock %}
+
